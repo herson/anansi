@@ -7,6 +7,7 @@ from typing import Any
 from datetime import datetime, timezone
 
 from domain.changes import ScanOptions
+from domain.targets import CompletedScan
 
 DEFAULT_DB_PATH = "anansi.db"
 
@@ -116,6 +117,14 @@ class ScanDatabase:
                 (limit,),
             ).fetchall()
             return [dict(r) for r in rows]
+
+    def completed_scans(self) -> list[CompletedScan]:
+        """Every completed scan's id, target and completion time (no results blob)."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, target, completed_at FROM scans WHERE status = 'completed'"
+            ).fetchall()
+            return [CompletedScan(r['id'], r['target'], r['completed_at']) for r in rows]
 
     def earlier_completed_scans(self, scan_id: int) -> list[dict[str, Any]]:
         """Completed scans with recorded options that started before scan_id, newest first (no results blob)."""

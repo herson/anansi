@@ -1,7 +1,7 @@
 import unittest
 
 from domain.changes import (CveChange, HostNotSeen, ScanOptions, ServiceChange, compare,
-                            comparable, same_network)
+                            comparable, network_key, same_network)
 from domain.findings import Cve, Finding
 
 OLD_CVE = Cve("CVE-2021-41773", 7.5, "HIGH", "Path traversal")
@@ -43,8 +43,22 @@ class TestSameNetwork(unittest.TestCase):
         self.assertFalse(same_network("10.0.0.5", "10.0.0.0/24"))
         self.assertFalse(same_network("10.0.0.5", "10.0.0.6"))
 
-    def test_a_target_that_is_not_a_network_matches_nothing(self):
-        self.assertFalse(same_network("not a target", "not a target"))
+    def test_a_target_that_is_not_a_network_matches_only_the_same_text(self):
+        self.assertTrue(same_network("not a target", "not a target"))
+        self.assertFalse(same_network("not a target", "Not a target"))
+
+
+class TestNetworkKey(unittest.TestCase):
+
+    def test_spellings_of_one_network_share_a_key(self):
+        self.assertEqual(network_key("10.0.0.0/24"), network_key("10.0.0.7/24"))
+        self.assertEqual(network_key("10.0.0.5"), network_key("10.0.0.5/32"))
+
+    def test_different_networks_have_different_keys(self):
+        self.assertNotEqual(network_key("10.0.0.0/24"), network_key("10.0.0.0/16"))
+
+    def test_a_target_that_is_not_a_network_is_its_own_key(self):
+        self.assertEqual(network_key("not a target"), "not a target")
 
 
 class TestPorts(unittest.TestCase):

@@ -3,7 +3,7 @@ import unittest
 from domain.changes import ScanOptions
 from domain.findings import Cve, Finding, findings_to_json
 from modules.database import ScanDatabase
-from modules.scan_changes import SERIES_LIMIT, changes_since_previous_scan, status_over_time
+from modules.scan_changes import SERIES_LIMIT, changes_since_previous_scan, scanned_targets, status_over_time
 
 HTTP = Finding('10.0.0.1', 80, 'tcp', 'http', 'Apache httpd', '2.4.49')
 SSH = Finding('10.0.0.1', 22, 'tcp', 'ssh', 'OpenSSH', '8.2')
@@ -135,6 +135,19 @@ class TestStatusOverTime(ScanChangesTestCase):
         running = self.db.create_scan('10.0.0.0/24')
         self.assertIsNone(status_over_time(self.db, running))
         self.assertIsNone(status_over_time(self.db, 99))
+
+
+class TestScannedTargets(ScanChangesTestCase):
+
+    def test_lists_each_network_once_with_its_latest_completed_scan(self):
+        self.scan([HTTP], target='10.0.0.7/24')
+        other = self.scan([HTTP], target='192.168.1.1')
+        latest = self.scan([SSH], target='10.0.0.0/24', options=WITH_CVES)
+        failed = self.db.create_scan('10.0.0.0/24')
+        self.db.fail_scan(failed, RuntimeError('boom'))
+        rows = scanned_targets(self.db)
+        self.assertEqual([(r.target, r.latest_scan_id, r.completed_scans) for r in rows],
+                         [('10.0.0.0/24', latest, 2), ('192.168.1.1', other, 1)])
 
 
 if __name__ == '__main__':

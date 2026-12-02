@@ -6,6 +6,7 @@ from typing import Sequence
 from domain.findings import Cve, Finding
 
 _Key = tuple[str, str, int]
+NetworkKey = ipaddress.IPv4Network | ipaddress.IPv6Network | str
 
 
 @dataclass(frozen=True)
@@ -54,12 +55,17 @@ def comparable(a: ScanOptions, b: ScanOptions) -> bool:
     return a.nmap_arguments == b.nmap_arguments and a.cve_lookup == b.cve_lookup
 
 
+def network_key(target: str) -> NetworkKey:
+    """The network a target names, however it is spelled; the text itself if it names none."""
+    try:
+        return ipaddress.ip_network(target, strict=False)
+    except ValueError:
+        return target
+
+
 def same_network(a: str, b: str) -> bool:
     """True if two targets name the same address or range, however they are spelled."""
-    try:
-        return ipaddress.ip_network(a, strict=False) == ipaddress.ip_network(b, strict=False)
-    except ValueError:
-        return False
+    return network_key(a) == network_key(b)
 
 
 def compare(previous: Sequence[Finding], current: Sequence[Finding], compare_cves: bool) -> ScanChanges:

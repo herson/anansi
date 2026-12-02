@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from domain.changes import ScanOptions
+from domain.targets import CompletedScan
 from modules.database import ScanDatabase, Schedule
 
 OPTIONS = ScanOptions('-sT -sV', cve_lookup=True, cve_lookup_complete=True)
@@ -81,6 +82,15 @@ class TestScanDatabase(unittest.TestCase):
     def test_multiple_scans_get_unique_ids(self):
         ids = [self.db.create_scan('10.0.0.1') for _ in range(3)]
         self.assertEqual(len(set(ids)), 3)
+
+    def test_completed_scans_lists_every_completed_scan_and_nothing_else(self):
+        done = self.db.create_scan('10.0.0.0/24')
+        self.db.complete_scan(done, [{'port': 80}], OPTIONS)
+        failed = self.db.create_scan('10.0.0.1')
+        self.db.fail_scan(failed, RuntimeError('boom'))
+        self.db.create_scan('10.0.0.2')  # still running
+        completed_at = self.db.get_scan(done)['completed_at']
+        self.assertEqual(self.db.completed_scans(), [CompletedScan(done, '10.0.0.0/24', completed_at)])
 
 
 class TestScanOptions(unittest.TestCase):

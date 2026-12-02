@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Pages for older scans**: each row of the scan history and each point on the status charts links to `/scans/{id}`, which shows that scan's findings, how it ran, what changed since the comparable scan before it, and the charts up to it. A failed scan shows its error.
+- **Targets list** ([ADR-0015](docs/adr/0015-list-scanned-targets-on-the-dashboard-each-linking-to-its-latest-scan.md)): the dashboard lists every scanned target, newest first, each linking to its latest scan's page. Scans of one network share a row however the target was written, so any target's changes and charts are reachable, not just the latest scan's.
 
 ### Fixed
 - **Chart labels no longer run off the top of the chart.** When two lines ended at the top of a chart and several ended at zero, making room for the bottom labels pushed the top label partly outside the chart.
