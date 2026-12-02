@@ -254,6 +254,10 @@ Scans are spaced evenly in the order they ran, not by time. "Show the numbers" u
 
 Each scan in the history table, and each point on the charts, links to that scan's page at `/scans/{id}`. It shows how the scan ran, its findings, what changed since the comparable scan before it, and the charts up to that scan. A failed scan shows its error. Scans saved before 0.2.0 store results in an older format the page can't show; `/api/scan/{id}` still returns them.
 
+### Targets
+
+The **Targets** card lists every target with a completed scan, newest first, with how many completed scans it has and when it was last scanned ([ADR-0015](docs/adr/0015-list-scanned-targets-on-the-dashboard-each-linking-to-its-latest-scan.md)). Different spellings of one network, such as `10.0.0.0/24` and `10.0.0.7/24`, share a row. Each target links to its latest scan's page, so its changes and charts are two clicks away even when it no longer appears in the history. The count includes scans that ran a different way, so it can be larger than the number of points on the chart.
+
 ---
 
 ## Configuration

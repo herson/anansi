@@ -1,4 +1,5 @@
-"""Read comparable scans from history: changes since the last one (ADR-0013) and status over time (ADR-0014)."""
+"""The dashboard's views of stored scans: changes since the last comparable one (ADR-0013),
+status over time (ADR-0014) and every scanned target (ADR-0015)."""
 import json
 from dataclasses import asdict
 from itertools import islice
@@ -6,6 +7,7 @@ from typing import Any, Iterator
 
 from domain.changes import ScanOptions, comparable, compare, same_network
 from domain.findings import findings_from_json
+from domain.targets import TargetSummary, summarise_targets
 from domain.trend import SeriesPoint, StatusSeries, count_findings
 from modules.database import ScanDatabase
 
@@ -59,6 +61,11 @@ def status_over_time(db: ScanDatabase, scan_id: int) -> StatusSeries | None:
     stored = (db.get_scan(row['id']) for row in reversed(earlier))
     points = [_point(s) for s in stored if s is not None] + [_point(scan)]
     return StatusSeries(scan['target'], options.cve_lookup, points)
+
+
+def scanned_targets(db: ScanDatabase) -> list[TargetSummary]:
+    """Every network with a completed scan, each with its latest one, newest first."""
+    return summarise_targets(db.completed_scans())
 
 
 def _earlier_comparable_scans(db: ScanDatabase, scan: dict[str, Any], options: ScanOptions) -> Iterator[dict[str, Any]]:

@@ -66,6 +66,34 @@
     <!-- Status over time across comparable scans (ADR-0014) -->
     {% if trend %}{{ trend_panel(trend) }}{% endif %}
 
+    <!-- Every scanned target, each linking to its latest scan (ADR-0015) -->
+    {% if targets %}
+    <section class="card" aria-labelledby="targets-heading">
+        <h2 class="card-title" id="targets-heading">Targets</h2>
+        <p class="hint">Each target opens its latest scan, with its changes and status over time.</p>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Target</th>
+                        <th scope="col">Completed scans</th>
+                        <th scope="col">Last scanned</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for t in targets %}
+                <tr>
+                    <td class="mono"><a href="/scans/{{ t.latest_scan_id }}">{{ t.target }}</a></td>
+                    <td class="mono">{{ t.completed_scans }}</td>
+                    <td class="muted small"><time datetime="{{ t.last_completed }}">{{ t.last_completed[:16] | replace('T', ' ') }}</time></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
     <!-- Scan history -->
     {% if history %}
     <section class="card" aria-labelledby="history-heading">

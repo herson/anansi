@@ -444,6 +444,50 @@ class TestLinksToScans(WebAppTestCase):
         self.assertRegex(svg, rf'<a href="/scans/{first}" tabindex="-1">\s*<circle')
 
 
+class TestScannedTargetsCard(WebAppTestCase):
+
+    def _completed(self, target):
+        scan_id = self.app_module.db.create_scan(target)
+        self.app_module.db.complete_scan(scan_id, findings_to_json(TWO_HOSTS), OPTIONS)
+        return scan_id
+
+    def _card(self):
+        html = self.client.get('/').text
+        self.assertIn('id="targets-heading"', html)
+        return html.split('id="targets-heading"')[1].split('</section>')[0]
+
+    def test_each_target_links_by_name_to_its_latest_scan(self):
+        self._completed('10.0.0.7/24')
+        latest = self._completed('10.0.0.0/24')
+        other = self._completed('192.168.1.1')
+        card = self._card()
+        self.assertIn(f'<a href="/scans/{latest}">10.0.0.0/24</a>', card)
+        self.assertIn(f'<a href="/scans/{other}">192.168.1.1</a>', card)
+        self.assertNotIn('10.0.0.7/24', card)
+        self.assertLess(card.index('192.168.1.1'), card.index('10.0.0.0/24'))
+
+    def test_shows_how_many_scans_and_when_last_scanned(self):
+        self._completed('10.0.0.0/24')
+        latest = self._completed('10.0.0.0/24')
+        completed_at = self.app_module.db.get_scan(latest)['completed_at']
+        card = self._card()
+        self.assertRegex(card, r'<td[^>]*>2</td>')
+        self.assertIn(f'<time datetime="{completed_at}">{completed_at[:16].replace("T", " ")}</time>', card)
+
+    def test_is_a_labelled_section_with_column_headers(self):
+        self._completed('10.0.0.0/24')
+        html = self.client.get('/').text
+        self.assertRegex(html, r'<section[^>]*aria-labelledby="targets-heading"')
+        self.assertRegex(html, r'<h2[^>]*id="targets-heading"[^>]*>Targets</h2>')
+        card = self._card()
+        for header in ('Target', 'Completed scans', 'Last scanned'):
+            self.assertIn(f'<th scope="col">{header}</th>', card)
+
+    def test_no_card_before_any_scan_completes(self):
+        self.app_module.db.create_scan('10.0.0.1')
+        self.assertNotIn('targets-heading', self.client.get('/').text)
+
+
 class TestScheduledScansShareTheScanSlot(WebAppTestCase):
 
     def _run_scheduled(self, on_scan=None):

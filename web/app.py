@@ -26,7 +26,7 @@ from modules.enumerator import ServiceEnumerator
 from modules.app_logging import configure_logging
 from modules.config import load_config
 from modules.database import ScanDatabase, Schedule
-from modules.scan_changes import changes_since_previous_scan, status_over_time
+from modules.scan_changes import changes_since_previous_scan, scanned_targets, status_over_time
 from modules.targets import MAX_TARGET_ADDRESSES, validate_target
 from web.charts import status_charts
 from web.sessions import SessionStore
@@ -231,6 +231,7 @@ async def read_root(request: Request) -> HTMLResponse:
         "results": results,
         "changes": changes if changes and changes['comparable'] else None,
         "trend": status_charts(series) if series else None,
+        "targets": scanned_targets(db),
         "history": history,
     })
 

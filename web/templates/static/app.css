@@ -52,6 +52,7 @@ body {
 }
 .subtitle, .hint { margin: 0; color: var(--muted); }
 .hint { font-size: 0.875rem; }
+.hint + .table-wrap { margin-top: 0.75rem; }
 
 a { color: var(--accent-text); }
 a:hover { color: #fff; }
