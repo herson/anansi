@@ -117,5 +117,27 @@ class TestWebPaths(unittest.TestCase):
         self.assertTrue(any('AC-3' in c for c in controls))
 
 
+class TestCitations(unittest.TestCase):
+    """Each control cites the requirement whose text it quotes, from current versions."""
+
+    def test_open_ports_cite_the_pci_dss_v4_inbound_traffic_requirement(self):
+        self.assertTrue(FRAMEWORK_MAP['PCI-DSS']['open_ports'].startswith(
+            'PCI-DSS 1.4.2 – Inbound traffic from untrusted networks to trusted networks is restricted'))
+
+    def test_unencrypted_services_cite_the_pci_dss_v4_transmission_requirement(self):
+        self.assertTrue(FRAMEWORK_MAP['PCI-DSS']['unencrypted'].startswith(
+            'PCI-DSS 4.2.1 – Strong cryptography and security protocols are implemented to safeguard PAN '
+            'during transmission over open, public networks'))
+
+    def test_open_ports_cite_hipaa_access_control_not_transmission_security(self):
+        self.assertTrue(FRAMEWORK_MAP['HIPAA']['open_ports'].startswith('HIPAA § 164.312(a)(1) – Access control'))
+
+    def test_cves_cite_the_hipaa_paragraph_on_anticipated_threats(self):
+        for key in ('cve_critical', 'cve_high'):
+            with self.subTest(key=key):
+                self.assertTrue(FRAMEWORK_MAP['HIPAA'][key].startswith(
+                    'HIPAA § 164.306(a)(2) – Protect against any reasonably anticipated threats or hazards'))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **`--dirs` works with `--pdf` and `--compliance`** ([ADR-0016](docs/adr/0016-report-paths-found-by-dirs-in-pdf-and-compliance.md)). Until now both flags were silently ignored with `--dirs`. The PDF lists every path found. Exposed files such as `.env`, `.git/` or `db.sql` raise access-control controls, and exposed admin or debug pages raise least-functionality controls, but only when the server returned them with content. Errors are listed in both, and the run still exits 1 after writing them.
 
+### Fixed
+- **Compliance controls cite the right requirements.** Open ports cited PCI-DSS 1.3, and unencrypted services 4.2, both with PCI DSS v3.2.1 wording. They now cite v4.0.1 requirements 1.4.2 and 4.2.1, like the file's other PCI-DSS controls. The HIPAA control for CVEs quoted § 164.306(a)(2) but cited (a)(1). Open ports now raise HIPAA § 164.312(a)(1), access control, instead of § 164.312(e)(1), which covers data in transit.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

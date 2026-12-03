@@ -36,11 +36,11 @@ JSON report generated.
 {
   "PCI-DSS": [
     {
-      "control": "PCI-DSS 1.3 – Prohibit direct public access between the Internet and the cardholder data environment",
+      "control": "PCI-DSS 1.4.2 – Inbound traffic from untrusted networks to trusted networks is restricted",
       "evidence": "10.0.0.1:22/tcp (ssh) is open"
     },
     {
-      "control": "PCI-DSS 4.2 – Never send unprotected PANs over open, public networks",
+      "control": "PCI-DSS 4.2.1 – Strong cryptography and security protocols are implemented to safeguard PAN during transmission over open, public networks",
       "evidence": "10.0.0.1:80/tcp runs http, an unencrypted protocol"
     },
     {

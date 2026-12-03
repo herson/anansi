@@ -246,7 +246,7 @@ class TestReportsAfterTheScan(unittest.TestCase):
             scanner.return_value.scan.return_value = {}
             enumerator.return_value.enumerate.return_value = SERVICES
             main.main()
-        self.assertIn('HIPAA § 164.312(e)(1) –', out.getvalue())
+        self.assertIn('HIPAA § 164.312(a)(1) –', out.getvalue())
         self.assertNotIn('\\u', out.getvalue())
 
     def test_compliance_with_values_checks_only_those_frameworks(self):
