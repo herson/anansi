@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### Added
 - **Pages for older scans**: each row of the scan history and each point on the status charts links to `/scans/{id}`, which shows that scan's findings, how it ran, what changed since the comparable scan before it, and the charts up to it. A failed scan shows its error.
 - **Targets list** ([ADR-0015](docs/adr/0015-list-scanned-targets-on-the-dashboard-each-linking-to-its-latest-scan.md)): the dashboard lists every scanned target, newest first, each linking to its latest scan's page. Scans of one network share a row however the target was written, so any target's changes and charts are reachable, not just the latest scan's.
@@ -67,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`--ai` analyses what the scan verified**: the model now receives each service's product name and, with `--cve`, the CVEs found in the NVD. Before, it saw only `http 2.4.49` and had to recall vulnerabilities from memory, so it could miss them or cite wrong ones.
 - **An unknown `report_format` is an error**: a value other than `json` or `csv` in `config.yaml` used to skip the report without a word. The CLI now says so and exits before the scan starts.
 
-[Unreleased]: https://github.com/herson/anansi/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/herson/anansi/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/herson/anansi/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/herson/anansi/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/herson/anansi/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/herson/anansi/releases/tag/v0.2.0
