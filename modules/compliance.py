@@ -12,8 +12,9 @@ MAX_EVIDENCE_PATHS = 5
 INSECURE_SERVICES = {'ftp', 'telnet', 'http', 'rsh', 'rlogin', 'rexec', 'tftp', 'snmp'}
 
 _PCI_DSS = {
-    'open_ports':   'PCI-DSS 1.3 – Prohibit direct public access between the Internet and the cardholder data environment',
-    'unencrypted':  'PCI-DSS 4.2 – Never send unprotected PANs over open, public networks',
+    'open_ports':   'PCI-DSS 1.4.2 – Inbound traffic from untrusted networks to trusted networks is restricted',
+    'unencrypted':  'PCI-DSS 4.2.1 – Strong cryptography and security protocols are implemented to safeguard PAN '
+                    'during transmission over open, public networks',
     'cve_critical': 'PCI-DSS 6.3.3 – Protect all system components by installing applicable security patches/updates',
     'cve_high':     'PCI-DSS 6.3.3 – Protect all system components by installing applicable security patches/updates',
     'exposed_function': 'PCI-DSS 2.2.4 – Only necessary services, protocols, daemons, and functions are enabled, '
@@ -22,10 +23,13 @@ _PCI_DSS = {
 }
 
 _HIPAA = {
-    'open_ports':   'HIPAA § 164.312(e)(1) – Technical security measures to guard against unauthorized access to ePHI',
+    'open_ports':   'HIPAA § 164.312(a)(1) – Access control: allow access to ePHI only to authorized persons '
+                    'or software programs',
     'unencrypted':  'HIPAA § 164.312(e)(2)(ii) – Encryption of ePHI in transit',
-    'cve_critical': 'HIPAA § 164.306(a)(1) – Protect against reasonably anticipated threats to the security of ePHI',
-    'cve_high':     'HIPAA § 164.306(a)(1) – Protect against reasonably anticipated threats to the security of ePHI',
+    'cve_critical': 'HIPAA § 164.306(a)(2) – Protect against any reasonably anticipated threats or hazards '
+                    'to the security or integrity of ePHI',
+    'cve_high':     'HIPAA § 164.306(a)(2) – Protect against any reasonably anticipated threats or hazards '
+                    'to the security or integrity of ePHI',
     'exposed_function': 'HIPAA § 164.312(a)(1) – Access control: allow access to ePHI only to authorized persons '
                         'or software programs',
     'exposed_data': 'HIPAA § 164.312(a)(1) – Access control: allow access to ePHI only to authorized persons '
