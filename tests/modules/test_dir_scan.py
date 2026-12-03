@@ -105,6 +105,20 @@ class TestFindsPaths(unittest.TestCase):
         self.assertEqual(session.calls[-1][0], 'http://10.0.0.1/app/login')
 
 
+class TestRecordsTheMissingPageAnswer(unittest.TestCase):
+
+    def test_baseline_is_fetched_when_a_random_path_answers(self):
+        session = FakeSession({'random0': requests.ConnectionError('reset')})
+        self.assertTrue(_scanner(session, ['a']).scan().baseline)
+
+    def test_no_baseline_when_both_random_paths_fail(self):
+        down = requests.ConnectionError('refused')
+        session = FakeSession({'random0': down, 'random1': down, 'admin/': FakeResponse(200, b'x')})
+        report = _scanner(session, ['admin/']).scan()
+        self.assertFalse(report.baseline)
+        self.assertEqual([f.url for f in report.found], [f'{BASE}admin/'])
+
+
 class TestStaysInScope(unittest.TestCase):
 
     def test_entries_that_climb_above_the_url_are_skipped(self):

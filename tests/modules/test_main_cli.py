@@ -271,10 +271,14 @@ class TestDirectoryDiscovery(unittest.TestCase):
 
     def _run(self, *args, report=None, config=None):
         out = io.StringIO()
-        report = report or DirectoryReport('http://10.0.0.1/', [PathFinding('http://10.0.0.1/admin/', 200, 14)], [])
+        report = report or DirectoryReport('http://10.0.0.1/', [PathFinding('http://10.0.0.1/admin/', 200, 14)], [],
+                                           baseline=True)
         with patch.object(sys, 'argv', ['main.py', *args]), \
                 patch('modules.dir_scan.DirectoryScanner') as scanner, \
+                patch('modules.compliance.ComplianceMapper') as self.mapper, \
+                patch('modules.reporting_pdf.PDFReporter') as self.pdf, \
                 patch('main.NetworkScanner') as network, redirect_stdout(out):
+            self.mapper.return_value.map.return_value = {'NIST': []}
             if config is not None:
                 load = patch('main.load_config', return_value=config)
                 load.start()
@@ -295,6 +299,8 @@ class TestDirectoryDiscovery(unittest.TestCase):
         self.assertEqual(printed['found'], [{'url': 'http://10.0.0.1/admin/', 'status': 200, 'length': 14,
                                              'location': ''}])
         scanner.assert_called_once_with('http://10.0.0.1/', None, rate=10, verify_tls=True)
+        self.mapper.assert_not_called()
+        self.pdf.assert_not_called()
 
     def test_uses_the_rate_and_tls_settings_from_config(self):
         config = {'default': {'max_threads': 10, 'report_format': 'json', 'dirs_rate': 2,
@@ -342,6 +348,43 @@ class TestDirectoryDiscovery(unittest.TestCase):
         code, out, _ = self._run('--dirs', 'http://10.0.0.1/', report=report)
         self.assertEqual(code, 1)
         self.assertIn('stopped after 3 connection errors', out)
+
+    def test_compliance_maps_the_paths_found(self):
+        code, out, _ = self._run('--dirs', 'http://10.0.0.1', '--compliance', 'NIST')
+        self.assertEqual(code, 0)
+        self.mapper.assert_called_once_with([], paths=[PathFinding('http://10.0.0.1/admin/', 200, 14)],
+                                            base_url='http://10.0.0.1/')
+        self.mapper.return_value.map.assert_called_once_with(frameworks=['NIST'])
+        self.assertIn('Compliance Mapping', out)
+
+    def test_without_the_missing_page_answer_no_paths_are_mapped_and_it_says_why(self):
+        report = DirectoryReport('http://10.0.0.1/', [PathFinding('http://10.0.0.1/.env', 200, 14)], [],
+                                 baseline=False)
+        _, out, _ = self._run('--dirs', 'http://10.0.0.1/', '--compliance', report=report)
+        self.mapper.assert_called_once_with([], paths=(), base_url='http://10.0.0.1/')
+        self.assertIn("answer for a missing page couldn't be fetched", out)
+
+    def test_pdf_reports_the_paths_and_the_compliance_mapping(self):
+        report = DirectoryReport('http://10.0.0.1/', [PathFinding('http://10.0.0.1/admin/', 200, 14)], [],
+                                 baseline=False)
+        self._run('--dirs', 'http://10.0.0.1/', '--pdf', '--compliance', report=report)
+        self.pdf.assert_called_once_with({'target': 'http://10.0.0.1/'}, [], paths=report.found, errors=[],
+                                         baseline=False)
+        self.pdf.return_value.generate.assert_called_once_with('report_http___10.0.0.1_.pdf', {'NIST': []})
+
+    def test_pdf_without_compliance_has_an_empty_mapping(self):
+        self._run('--dirs', 'http://10.0.0.1/', '--pdf')
+        self.mapper.assert_not_called()
+        self.pdf.return_value.generate.assert_called_once_with('report_http___10.0.0.1_.pdf', {})
+
+    def test_an_incomplete_scan_writes_its_reports_lists_the_errors_and_exits_non_zero(self):
+        errors = ['http://10.0.0.1/a: still throttled after 3 tries, skipped']
+        report = DirectoryReport('http://10.0.0.1/', [], errors, baseline=True)
+        code, out, _ = self._run('--dirs', 'http://10.0.0.1/', '--pdf', '--compliance', report=report)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.pdf.call_args.kwargs['errors'], errors)
+        self.pdf.return_value.generate.assert_called_once()
+        self.assertIn("Some paths weren't checked", out[out.index('Compliance Mapping'):])
 
 
 if __name__ == '__main__':

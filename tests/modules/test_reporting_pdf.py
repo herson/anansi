@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from domain.findings import Cve, Finding
+from domain.findings import Cve, Finding, PathFinding
 from modules.reporting_pdf import PDFReporter, report_filename
 
 
@@ -71,6 +71,63 @@ class TestPDFReporter(unittest.TestCase):
         reporter = self._make_reporter({'target': '10.0.0.1'}, [])
         reporter.generate('out.pdf')
         self.assertNotIn('Compliance Mapping', self._written_text(reporter))
+
+
+class TestWebPathsReport(unittest.TestCase):
+    """A --dirs run's PDF lists the paths it found (ADR-0016)."""
+
+    URL = 'https://shop.example/'
+
+    def setUp(self):
+        fpdf = patch('modules.reporting_pdf.FPDF', side_effect=lambda: MagicMock())
+        fpdf.start()
+        self.addCleanup(fpdf.stop)
+
+    def _written(self, **kwargs):
+        reporter = PDFReporter({'target': self.URL}, [], **kwargs)
+        reporter.generate('out.pdf')
+        calls = [c for c in reporter.pdf.method_calls if c[0] in ('cell', 'multi_cell')]
+        return reporter, calls, ' '.join(str(c.args[2]) for c in calls if len(c.args) > 2)
+
+    def test_lists_each_path_in_place_of_the_network_findings(self):
+        paths = [PathFinding(self.URL + '.env', 200, 1204),
+                 PathFinding(self.URL + 'admin', 301, 0, self.URL + 'admin/')]
+        _, _, text = self._written(paths=paths)
+        self.assertIn('Web paths', text)
+        self.assertNotIn('Scan Findings', text)
+        self.assertNotIn('No open ports', text)
+        self.assertIn(f'{self.URL}.env', text)
+        self.assertIn('200', text)
+        self.assertIn('1,204 bytes', text)
+        self.assertIn(f'→ {self.URL}admin/', text)
+
+    def test_a_run_that_found_nothing_says_so(self):
+        _, _, text = self._written(paths=[])
+        self.assertIn('No paths found', text)
+        self.assertNotIn('No open ports', text)
+
+    def test_values_from_the_server_are_escaped_and_never_links(self):
+        path = PathFinding(self.URL + 'a', 302, 0, 'https://evil.example/\nTarget: forged\u202e')
+        _, calls, text = self._written(paths=[path])
+        self.assertNotIn('\n', text)
+        self.assertNotIn('\u202e', text)
+        self.assertIn('\\x0aTarget: forged\\u202e', text)
+        self.assertFalse(any(c.kwargs.get('link') for c in calls))
+
+    def test_errors_are_listed(self):
+        errors = ['https://shop.example/x: still throttled after 3 tries, skipped\n']
+        _, _, text = self._written(paths=[], errors=errors)
+        self.assertIn('Errors', text)
+        self.assertIn('still throttled after 3 tries, skipped\\x0a', text)
+
+    def test_says_why_without_the_missing_page_answer(self):
+        _, _, text = self._written(paths=[PathFinding(self.URL + '.env', 200, 10)], baseline=False)
+        self.assertIn("answer for a missing page couldn't be fetched", text)
+
+    def test_no_explanation_when_the_missing_page_answer_was_fetched(self):
+        _, _, text = self._written(paths=[])
+        self.assertNotIn('missing page', text)
+        self.assertNotIn('Errors', text)
 
 
 class TestReportFilename(unittest.TestCase):

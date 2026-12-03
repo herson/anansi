@@ -173,6 +173,7 @@ python3 main.py --dns example.com
 # Hidden paths on a web server (built-in list, or your own with --wordlist)
 python3 main.py --dirs http://10.0.0.1/
 python3 main.py --dirs https://intranet/app/ --wordlist common.txt
+python3 main.py --dirs https://shop.example/ --compliance --pdf
 
 # Compliance check against specific frameworks
 python3 main.py --target 10.0.0.1 --cve --compliance PCI-DSS HIPAA
@@ -281,6 +282,7 @@ default:
 - **Wordlist:** about 100 common paths are built in. `--wordlist FILE` takes one path per line; blank lines and lines starting with `#` are skipped. Larger lists such as [SecLists](https://github.com/danielmiessler/SecLists) work, at the same rate.
 - **TLS:** certificates are verified. For an internal host with a self-signed certificate, set `dirs_verify_tls: false`.
 - Requests carry the `User-Agent` `Anansi directory scanner`, so the target's logs show what made them. The command exits with status 1 if any request failed.
+- **Reports:** `--pdf` lists every path found, with its status, size and redirect, and `--compliance` maps exposed paths to controls ([ADR-0016](docs/adr/0016-report-paths-found-by-dirs-in-pdf-and-compliance.md)). A path raises a control only if it answered `2xx` with a non-empty body. Version-control directories, secrets and configuration files, and backups (`.git/`, `.env`, `db.sql`) raise PCI-DSS 7.3.3, HIPAA § 164.312(a)(1) and NIST AC-3. Admin and debug pages (`phpmyadmin/`, `server-status`) raise PCI-DSS 2.2.4, HIPAA § 164.312(a)(1) and NIST CM-7. If the answer for a missing page couldn't be fetched, no path raises a control, and the reports say why. Text from the server is printed with control and text-direction characters escaped.
 
 ### AI analysis endpoint
 

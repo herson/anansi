@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`--dirs` works with `--pdf` and `--compliance`** ([ADR-0016](docs/adr/0016-report-paths-found-by-dirs-in-pdf-and-compliance.md)). Until now both flags were silently ignored with `--dirs`. The PDF lists every path found. Exposed files such as `.env`, `.git/` or `db.sql` raise access-control controls, and exposed admin or debug pages raise least-functionality controls, but only when the server returned them with content. Errors are listed in both, and the run still exits 1 after writing them.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

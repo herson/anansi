@@ -46,6 +46,7 @@ class DirectoryReport:
     url: str
     found: list[PathFinding] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    baseline: bool = False   # True if the server answered a request for a random path
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,7 @@ class DirectoryScanner:
             answer = self._fetch(self._random_path(), report)
             if answer is not None:
                 baseline.append(answer)
+        report.baseline = bool(baseline)
         for path in self._paths():
             if self._errors_in_a_row >= MAX_CONSECUTIVE_ERRORS:
                 report.errors.append(f"stopped after {MAX_CONSECUTIVE_ERRORS} connection errors in a row")
