@@ -1,11 +1,13 @@
 import datetime
 import re
 from pathlib import Path
+from typing import Sequence
 
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-from domain.findings import Finding
+from domain.findings import Finding, PathFinding
+from domain.untrusted import printable
 
 _SEVERITY_COLORS = {
     'CRITICAL': (220, 38, 38),
@@ -29,14 +31,22 @@ def report_filename(target: str) -> str:
 
 
 class PDFReporter:
-    def __init__(self, metadata: dict[str, str], findings: list[Finding]) -> None:
+    def __init__(self, metadata: dict[str, str], findings: list[Finding], *,
+                 paths: Sequence[PathFinding] | None = None, errors: Sequence[str] = (),
+                 baseline: bool = True) -> None:
         """
         Args:
             metadata: Dict with scan metadata (e.g. {'target': '10.0.0.1'}).
             findings: Scan findings, grouped by host in the report.
+            paths: Web paths found by --dirs; if given, they replace the network findings section.
+            errors: What kept the scan from checking everything.
+            baseline: False if --dirs couldn't fetch the server's answer for a missing page.
         """
         self.metadata = metadata
         self.findings = findings
+        self.paths = paths
+        self.errors = errors
+        self.baseline = baseline
         self.pdf = FPDF()
         for style, file in _FONT_FILES.items():
             self.pdf.add_font(FONT, style, str(_FONT_DIR / file))
@@ -57,6 +67,21 @@ class PDFReporter:
         self._line(10, f"Target: {self.metadata.get('target', 'Unknown')}")
         self.pdf.ln(5)
 
+        if self.paths is None:
+            self._write_findings_section()
+        else:
+            self._write_paths_section(self.paths)
+
+        if self.errors:
+            self._write_errors_section()
+
+        if compliance_findings:
+            self._write_compliance_section(compliance_findings)
+
+        self.pdf.output(filename)
+        print(f"PDF Report saved to {filename}")
+
+    def _write_findings_section(self) -> None:
         self.pdf.set_font(FONT, "B", 14)
         self._line(10, "Scan Findings")
 
@@ -71,11 +96,30 @@ class PDFReporter:
                     if finding.host == host:
                         self._write_port_section(finding)
 
-        if compliance_findings:
-            self._write_compliance_section(compliance_findings)
+    def _write_paths_section(self, paths: Sequence[PathFinding]) -> None:
+        """List each path --dirs found; their URLs and redirects come from the server, so they are escaped."""
+        self.pdf.set_font(FONT, "B", 14)
+        self._line(10, "Web paths")
+        self.pdf.set_font(FONT, "", 10)
+        if not self.baseline:
+            self._paragraph(6, "The server's answer for a missing page couldn't be fetched, so some of these "
+                               "paths may not exist, and none of them raise a compliance control.")
+            self.pdf.ln(2)
+        if not paths:
+            self._line(8, "No paths found.")
+        for path in paths:
+            self._paragraph(6, f"{printable(path.url)}  {path.status}, {path.length:,} bytes")
+            if path.location:
+                self._paragraph(6, f"    → {printable(path.location)}")
+        self.pdf.ln(3)
 
-        self.pdf.output(filename)
-        print(f"PDF Report saved to {filename}")
+    def _write_errors_section(self) -> None:
+        self.pdf.set_font(FONT, "B", 14)
+        self._line(10, "Errors")
+        self.pdf.set_font(FONT, "", 10)
+        for error in self.errors:
+            self._paragraph(6, f"  • {printable(error)}")
+        self.pdf.ln(3)
 
     def _write_compliance_section(self, compliance_findings: ComplianceFindings) -> None:
         """Render the compliance mapping on a new page."""

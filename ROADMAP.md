@@ -95,6 +95,6 @@ A full audit found that the Docker deployment doesn't start, the web API is open
 
 ## Recommended Next Step
 1. **Releases:** 0.2.0 (2026-11-18) shipped the audit fixes and their breaking changes. 0.3.0 (2026-11-25) added `--dirs` and changes between scans, and stopped reporting closed and filtered ports. 0.4.0 (2026-11-27) added status-over-time charts and kept the severity of CVEs scored only with CVSS v2. 0.5.0 (2026-12-02) added pages for older scans and the Targets list, and kept chart labels inside the chart.
-2. **Directory discovery** (proposal #7): shipped as `--dirs` (ADR-0012). Possible follow-ups once it sees real use: recursion into found directories, and including found paths in `--pdf` and `--compliance`.
+2. **Directory discovery** (proposal #7): shipped as `--dirs` (ADR-0012). Found paths are in `--pdf` and `--compliance` (ADR-0016). Possible follow-up once it sees real use: recursion into found directories.
 3. **Changes between scans** (proposal #5): the dashboard and `/api/scan/{id}/changes` report what changed since the previous comparable scan (ADR-0013), and two charts show status over time (ADR-0014). Each scan in the history and each chart point opens that scan's page at `/scans/{id}`, and the Targets card links every scanned target to its latest scan (ADR-0015).
 4. **Python 3.11 end of life (October 2027).** Raise the minimum under a new ADR, as ADR-0011 did for 3.10.

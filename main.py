@@ -6,7 +6,7 @@ import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 
 from domain.findings import Finding
 from modules.app_logging import configure_logging
@@ -17,6 +17,10 @@ from modules.exploiter import Exploiter
 from modules.reporter import Reporter, check_report_format
 from modules.intelligence import IntelligentAnalyzer
 from modules.targets import MAX_TARGET_ADDRESSES, validate_target, validate_web_target
+
+if TYPE_CHECKING:
+    from modules.compliance import ComplianceMapper
+    from modules.dir_scan import DirectoryReport
 
 
 def _validate_bucket_name(name: str) -> bool:
@@ -84,7 +88,8 @@ def _scan_bucket(bucket: str) -> None:
         sys.exit(1)
 
 
-def _discover_paths(url: str, wordlist_path: str | None, settings: dict) -> None:
+def _discover_paths(args: argparse.Namespace, settings: dict) -> None:
+    url, wordlist_path = args.dirs, args.wordlist
     if not validate_web_target(url):
         _fail(f"Error: '{url}' must be an http:// or https:// URL with a host name or IP address.")
     wordlist = None
@@ -102,8 +107,31 @@ def _discover_paths(url: str, wordlist_path: str | None, settings: dict) -> None
     print(f"Looking for paths under {url}...")
     report = scanner.scan()
     _print_json(asdict(report))
+    _report_paths(args, report)
     if report.errors:
         sys.exit(1)
+
+
+def _report_paths(args: argparse.Namespace, report: 'DirectoryReport') -> None:
+    """Map the paths found to compliance controls and write the PDF, as asked (ADR-0016)."""
+    compliance_findings: dict[str, list[dict[str, str]]] = {}
+    if args.compliance is not None:
+        from modules.compliance import ComplianceMapper
+        paths = report.found if report.baseline else ()
+        compliance_findings = _map_compliance(ComplianceMapper([], paths=paths, base_url=report.url),
+                                              args.compliance)
+        if not report.baseline:
+            print("No path raised a control: the server's answer for a missing page couldn't be fetched, "
+                  "so a found path can't be told from a page that doesn't exist.")
+        if report.errors:
+            print("Some paths weren't checked:")
+            for error in report.errors:
+                print(f"  {error}")
+
+    if args.pdf:
+        from modules.reporting_pdf import PDFReporter, report_filename
+        PDFReporter({'target': args.dirs}, [], paths=report.found, errors=report.errors,
+                    baseline=report.baseline).generate(report_filename(args.dirs), compliance_findings)
 
 
 def _prepare_network_scan(args: argparse.Namespace, settings: dict) -> IntelligentAnalyzer | None:
@@ -145,9 +173,8 @@ def _print_ai_analysis(analyzer: IntelligentAnalyzer, findings: list[Finding]) -
     print("--------------------------\n")
 
 
-def _map_compliance(findings: list[Finding], frameworks: list[str]) -> dict[str, list[dict[str, str]]]:
-    from modules.compliance import ComplianceMapper
-    compliance_findings = ComplianceMapper(findings).map(frameworks=frameworks or None)
+def _map_compliance(mapper: 'ComplianceMapper', frameworks: list[str]) -> dict[str, list[dict[str, str]]]:
+    compliance_findings = mapper.map(frameworks=frameworks or None)
     print("\n--- Compliance Mapping ---")
     _print_json(compliance_findings)
     print("--------------------------\n")
@@ -164,7 +191,8 @@ def _scan_network(args: argparse.Namespace, settings: dict) -> None:
 
     compliance_findings: dict[str, list[dict[str, str]]] = {}
     if args.compliance is not None:
-        compliance_findings = _map_compliance(findings, args.compliance)
+        from modules.compliance import ComplianceMapper
+        compliance_findings = _map_compliance(ComplianceMapper(findings), args.compliance)
 
     if args.pdf:
         from modules.reporting_pdf import PDFReporter, report_filename
@@ -190,7 +218,7 @@ def main() -> None:
     elif args.s3:
         _scan_bucket(args.s3)
     elif args.dirs:
-        _discover_paths(args.dirs, args.wordlist, settings)
+        _discover_paths(args, settings)
     else:
         _scan_network(args, settings)
 
